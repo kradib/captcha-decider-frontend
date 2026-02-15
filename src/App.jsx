@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { sendEvent, submitForm } from "./api";
 import { useActivity } from "./useActivity";
-import CaptchaModal from "./components/CaptchaModal";
+import ConfirmModal from "./components/ConfirmModal";
 import { ensureSessionId } from "./session";
 
 const initialForm = {
@@ -16,14 +16,10 @@ const initialForm = {
 export default function App() {
   const [form, setForm] = useState(initialForm);
   const [status, setStatus] = useState({ text: "", tone: "muted" });
-  const [showCaptcha, setShowCaptcha] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
   const [pendingPayload, setPendingPayload] = useState(null);
   const sessionId = useMemo(() => ensureSessionId(), []);
   const { heartbeatSnapshot } = useActivity(sessionId, sendEvent);
-
-  useEffect(() => {
-    setStatus({ text: "Ready", tone: "muted" });
-  }, []);
 
   const updateField = (e) => {
     const { name, value } = e.target;
@@ -38,27 +34,27 @@ export default function App() {
   };
 
   const dispatchSubmit = async (payload, afterCaptcha) => {
-    setStatus({ text: "Submitting…", tone: "muted" });
+    setStatus({ text: "Submitting...", tone: "muted" });
     const resp = await submitForm(payload);
     if (!resp) {
       setStatus({ text: "Network error", tone: "error" });
       return;
     }
     if (resp.result === "ALLOW") {
-      setStatus({ text: "Request accepted.", tone: "ok" });
+      setStatus({ text: "Message sent. We'll be in touch soon.", tone: "ok" });
       setForm(initialForm);
       setPendingPayload(null);
-      setShowCaptcha(false);
+      setShowConfirm(false);
     } else if (resp.result === "CAPTCHA" && !afterCaptcha) {
-      setStatus({ text: "Captcha required.", tone: "warn" });
-      setShowCaptcha(true);
+      setStatus({ text: "Please complete the security check to continue.", tone: "warn" });
+      setShowConfirm(true);
     } else if (resp.result === "DENY") {
-      setStatus({ text: resp.message || "Request denied.", tone: "error" });
-      setShowCaptcha(false);
+      setStatus({ text: resp.message || "Unable to send right now.", tone: "error" });
+      setShowConfirm(false);
     }
   };
 
-  const handleCaptchaSolved = async () => {
+  const handleConfirm = async () => {
     if (!pendingPayload) return;
     const payload = { ...pendingPayload, captchaCompleted: true };
     await dispatchSubmit(payload, true);
@@ -91,7 +87,11 @@ export default function App() {
             <textarea name="text" rows={4} value={form.text} onChange={updateField} required />
           </label>
 
-          <div className="honeypots" aria-hidden="true">
+          <div
+            className="honeypots"
+            aria-hidden="true"
+            style={{ position: "absolute", left: "-10000px", width: "1px", height: "1px", overflow: "hidden" }}
+          >
             <label>
               emailId
               <input name="hp_emailId" value={form.hp_emailId} onChange={updateField} autoComplete="off" tabIndex={-1} />
@@ -104,9 +104,9 @@ export default function App() {
 
           <button type="submit">Send</button>
         </form>
-        <div className={`status status--${status.tone}`}>{status.text}</div>
+        {status.text && <div className={`status status--${status.tone}`}>{status.text}</div>}
       </section>
-      <CaptchaModal open={showCaptcha} onClose={() => setShowCaptcha(false)} onSolved={handleCaptchaSolved} />
+      <ConfirmModal open={showConfirm} onClose={() => setShowConfirm(false)} onSolved={handleConfirm} />
     </main>
   );
 }

@@ -150,8 +150,12 @@ button.ghost {
   color: var(--text);
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
 }
+.muted {
+  color: var(--muted);
+  margin: 4px 0 12px;
+}
 
-.captcha-check {
+.confirm-check {
   display: flex;
   align-items: center;
   gap: 8px;

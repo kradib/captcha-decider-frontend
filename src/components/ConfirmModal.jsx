@@ -1,4 +1,4 @@
-export default function CaptchaModal({ open, onClose, onSolved }) {
+export default function ConfirmModal({ open, onClose, onSolved }) {
   if (!open) return null;
 
   const handleSubmit = (e) => {
@@ -9,10 +9,11 @@ export default function CaptchaModal({ open, onClose, onSolved }) {
   return (
     <div className="modal">
       <div className="modal__content">
-        <h2>Prove you are human</h2>
+        <h2>Security check</h2>
+        <p className="muted">One quick step to keep the form safe. Tick the box below to continue.</p>
         <form onSubmit={handleSubmit}>
-          <label className="captcha-check">
-            <input type="checkbox" required /> I am not a robot
+          <label className="confirm-check">
+            <input type="checkbox" required /> I'm not a robot
           </label>
           <div className="modal__actions">
             <button type="submit">Continue</button>
